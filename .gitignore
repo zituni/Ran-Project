@@ -1,0 +1,27 @@
+# ── סודות — לעולם לא ל-git! ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# state / logs
+state.json
+*.log
+logs/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
