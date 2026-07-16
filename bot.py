@@ -23,9 +23,31 @@ from polymarket_client import (
     PolymarketError,
     SlippageError,
 )
-from strategy import State, Strategy
+from strategy import ENTERED, HEDGED, State, Strategy
 
 log = get_logger("polymarket-bot")
+
+
+def _log_paper_pnl(strat, yes_price, no_price):
+    """מציג רווח/הפסד של הפוזיציה מול המחירים האמיתיים (מסחר נייר / מעקב חי)."""
+    s = strat.state
+    if s.phase == ENTERED and s.shares_held > 0:
+        value = s.shares_held * yes_price
+        pnl = value - s.entry_cost
+        pct = (pnl / s.entry_cost * 100) if s.entry_cost else 0.0
+        log.info(
+            "📊 פוזיציה: %.1f מניות Yes (כניסה @%.3f, עלות $%.2f) | שווי נוכחי $%.2f | רווח/הפסד %+.2f$ (%+.1f%%)",
+            s.shares_held, s.entry_price, s.entry_cost, value, pnl, pct,
+        )
+    elif s.phase == HEDGED:
+        yes_val = s.shares_held * yes_price
+        no_val = s.no_shares * no_price
+        total = s.recovered + yes_val + no_val
+        pnl = total - s.entry_cost
+        log.info(
+            "📊 מגודר: קרן שחזרה $%.2f + Yes נותר $%.2f + No $%.2f = שווי כולל $%.2f | רווח/הפסד %+.2f$",
+            s.recovered, yes_val, no_val, total, pnl,
+        )
 
 _STOP = False
 
@@ -109,6 +131,7 @@ def run() -> int:
             yes_price = client.get_mid_price(client.yes_token)
             no_price = client.get_mid_price(client.no_token)
             log.info("מחיר: Yes=%.3f | No=%.3f | phase=%s", yes_price, no_price, strat.state.phase)
+            _log_paper_pnl(strat, yes_price, no_price)
 
             plan = strat.decide(yes_price, no_price)
             if plan:
