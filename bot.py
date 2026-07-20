@@ -19,6 +19,7 @@ from logger import get_logger
 from polymarket_client import (
     BUY,
     InsufficientLiquidityError,
+    MarketClosedError,
     PolymarketClient,
     PolymarketError,
     SlippageError,
@@ -147,6 +148,9 @@ def run() -> int:
             if strat.state.phase == "HEDGED":
                 log.info("🎯 האסטרטגיה הושלמה (גידור בוצע). הבוט מסיים.")
                 break
+        except MarketClosedError as exc:
+            log.warning("⛔ %s הבוט עוצר — עדכן את MARKET_ID לשוק פעיל והפעל מחדש.", exc)
+            break
         except PolymarketError as exc:
             log.error("שגיאת Polymarket בסבב: %s", exc)
         except Exception as exc:  # noqa: BLE001 - הלולאה לעולם לא קורסת

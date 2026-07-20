@@ -38,6 +38,10 @@ class InsufficientLiquidityError(PolymarketError):
     """אין מספיק נזילות בספר להשלמת הפקודה."""
 
 
+class MarketClosedError(PolymarketError):
+    """השוק נסגר/נפתר — אין ספר פקודות (404). לא שגיאה חולפת, אין טעם ב-retry."""
+
+
 @dataclass
 class FillEstimate:
     avg_price: float
@@ -59,9 +63,15 @@ def _retry(fn, *, tries: int = 4, base_delay: float = 1.0, what: str = "פעול
     for attempt in range(1, tries + 1):
         try:
             return fn()
-        except (SlippageError, InsufficientLiquidityError):
+        except (SlippageError, InsufficientLiquidityError, MarketClosedError):
             raise  # שגיאות לוגיות — לא ל-retry
         except Exception as exc:  # noqa: BLE001 - כולל שגיאות רשת של הספרייה
+            msg = str(exc)
+            # 404 / "אין ספר פקודות" = השוק נסגר/נפתר — שגיאה קבועה, אין טעם לנסות שוב
+            if "No orderbook exists" in msg or "status_code=404" in msg or "404" in msg:
+                raise MarketClosedError(
+                    "השוק נסגר או נפתר — אין ספר פקודות זמין (404). הצבע על שוק פעיל חדש."
+                ) from exc
             last = exc
             if attempt == tries:
                 break
