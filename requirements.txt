@@ -1,3 +1,0 @@
-# Polymarket CLOB client (חתימת EIP-712 + REST) — pinned לטווח יציב
-py-clob-client>=0.19.0,<1.0.0
-python-dotenv>=1.0.0
